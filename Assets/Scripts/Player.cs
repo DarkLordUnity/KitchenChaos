@@ -101,7 +101,11 @@ public class Player : MonoBehaviour
         isWalking = moveDir != Vector3.zero; //Анимация ходьбы будет проигрываться только когда персонаж движется
 
         float rotateSpeed = 10f;
-        transform.forward = Vector3.Slerp(transform.forward, moveDir, Time.deltaTime * rotateSpeed);
 
+        if (moveDir != Vector3.zero) //Если персонаж движется, то мы будем поворачивать его в направлении движения, чтобы он смотрел в сторону движения
+        {
+            transform.forward = Vector3.Slerp(transform.forward, moveDir, Time.deltaTime * rotateSpeed);
+
+        }
     }
 }
