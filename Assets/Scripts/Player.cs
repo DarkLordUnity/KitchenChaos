@@ -11,6 +11,34 @@ public class Player : MonoBehaviour
 
     private Vector3 lastInteractDir; //Лекция 13. Переменная для хранения последнего направления движения персонажа, чтобы мы могли использовать его для взаимодействия с объектами, даже если персонаж стоит на месте
 
+    private void Start() //Лекция 14. Подписываемся на событие OnInteractAction, чтобы мы могли реагировать на нажатие кнопки взаимодействия
+    {
+        gameInput.OnInteractAction += GameInput_OnInteractAction; //Лекция 14. Подписываемся на событие OnInteractAction, чтобы мы могли реагировать на нажатие кнопки взаимодействия
+    }
+
+    private void GameInput_OnInteractAction(object sender, System.EventArgs e)
+    {
+        Vector2 inputVector = gameInput.GetMovementVectorNormalized();
+
+        Vector3 moveDir = new Vector3(inputVector.x, 0f, inputVector.y);
+
+        if (moveDir != Vector3.zero)
+        {
+            lastInteractDir = moveDir; //Лекция 13. Если персонаж движется, то мы обновляем переменную lastInteractDir, чтобы мы могли использовать ее для взаимодействия с объектами, даже если персонаж стоит на месте
+        }
+
+        float interactDistance = 2f;
+        if (Physics.Raycast(transform.position, lastInteractDir, out RaycastHit raycastHit, interactDistance, countersLayerMask)) //RaycastHit - это структура, которая хранит информацию о том, что было поражено лучом, в данном случае мы используем его для того, чтобы узнать, что находится перед персонажем на расстоянии interactDistance
+        {
+            if (raycastHit.transform.TryGetComponent(out ClearCounter clearCounter)) //Проверяем, есть ли у объекта, в который попал луч, компонент ClearCounter, если есть, то мы можем взаимодействовать с ним 
+            {
+                clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним 
+            }
+
+
+        }
+    }
+
     private void Update()
     {
         HandleMovement(); //Метод для обработки движения персонажа, который будет вызываться каждый кадр
@@ -39,7 +67,7 @@ public class Player : MonoBehaviour
         {
             if (raycastHit.transform.TryGetComponent(out ClearCounter clearCounter)) //Проверяем, есть ли у объекта, в который попал луч, компонент ClearCounter, если есть, то мы можем взаимодействовать с ним 
             {
-                clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним
+                //  clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним
             }
 
 
