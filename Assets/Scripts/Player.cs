@@ -6,9 +6,47 @@ public class Player : MonoBehaviour
 
     [SerializeField] private GameInput gameInput; //Ссылка на скрипт GameInput, чтобы получить доступ к переменной inputVector, тут можно было ничего не писать, а в Awake() написать  .GetComponent<GameInput>(), но так будет лучше, так как мы можем перетащить ссылку в инспекторе, а не искать компонент в коде
 
+    [SerializeField] private LayerMask countersLayerMask; //Лекция 13. Слой, на котором находятся объекты, с которыми персонаж может взаимодействовать, чтобы мы могли использовать его в методе HandleInteractions()
     private bool isWalking; //Переменная Анимации для отслеживания состояния движения персонажа
 
+    private Vector3 lastInteractDir; //Лекция 13. Переменная для хранения последнего направления движения персонажа, чтобы мы могли использовать его для взаимодействия с объектами, даже если персонаж стоит на месте
+
     private void Update()
+    {
+        HandleMovement(); //Метод для обработки движения персонажа, который будет вызываться каждый кадр
+        HandleInteractions(); //Метод для обработки взаимодействий с объектами, который будет вызываться каждый кадр
+
+    }
+
+    public bool IsWalking()
+    {
+        return isWalking; //Метод для получения значения переменной isWalking, чтобы другие скрипты могли узнать, движется ли персонаж
+    }
+
+    private void HandleInteractions()
+    {
+        Vector2 inputVector = gameInput.GetMovementVectorNormalized();
+
+        Vector3 moveDir = new Vector3(inputVector.x, 0f, inputVector.y);
+
+        if (moveDir != Vector3.zero)
+        {
+            lastInteractDir = moveDir; //Лекция 13. Если персонаж движется, то мы обновляем переменную lastInteractDir, чтобы мы могли использовать ее для взаимодействия с объектами, даже если персонаж стоит на месте
+        }
+
+        float interactDistance = 2f;
+        if (Physics.Raycast(transform.position, lastInteractDir, out RaycastHit raycastHit, interactDistance, countersLayerMask)) //RaycastHit - это структура, которая хранит информацию о том, что было поражено лучом, в данном случае мы используем его для того, чтобы узнать, что находится перед персонажем на расстоянии interactDistance
+        {
+            if (raycastHit.transform.TryGetComponent(out ClearCounter clearCounter)) //Проверяем, есть ли у объекта, в который попал луч, компонент ClearCounter, если есть, то мы можем взаимодействовать с ним 
+            {
+                clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним
+            }
+
+
+        }
+
+    }
+    private void HandleMovement()
     {
         Vector2 inputVector = gameInput.GetMovementVectorNormalized();//Получаем данные, вектор движения из скрипта GameInput 
 
@@ -66,10 +104,4 @@ public class Player : MonoBehaviour
         transform.forward = Vector3.Slerp(transform.forward, moveDir, Time.deltaTime * rotateSpeed);
 
     }
-
-    public bool IsWalking()
-    {
-        return isWalking; //Метод для получения значения переменной isWalking, чтобы другие скрипты могли узнать, движется ли персонаж
-    }
-
 }
