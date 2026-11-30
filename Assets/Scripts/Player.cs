@@ -11,6 +11,8 @@ public class Player : MonoBehaviour
 
     private Vector3 lastInteractDir; //Лекция 13. Переменная для хранения последнего направления движения персонажа, чтобы мы могли использовать его для взаимодействия с объектами, даже если персонаж стоит на месте
 
+    private ClearCounter selectedCounter; //Лекция 15. Переменная для хранения ссылки на объект ClearCounter, с которым персонаж может взаимодействовать, чтобы мы могли использовать его в методе HandleInteractions()   
+
     private void Start() //Лекция 14. Подписываемся на событие OnInteractAction, чтобы мы могли реагировать на нажатие кнопки взаимодействия
     {
         gameInput.OnInteractAction += GameInput_OnInteractAction; //Лекция 14. Подписываемся на событие OnInteractAction, чтобы мы могли реагировать на нажатие кнопки взаимодействия
@@ -18,25 +20,12 @@ public class Player : MonoBehaviour
 
     private void GameInput_OnInteractAction(object sender, System.EventArgs e)
     {
-        Vector2 inputVector = gameInput.GetMovementVectorNormalized();
-
-        Vector3 moveDir = new Vector3(inputVector.x, 0f, inputVector.y);
-
-        if (moveDir != Vector3.zero)
+        if (selectedCounter != null) //Лекция 15. Проверяем, есть ли у персонажа объект ClearCounter, с которым он может взаимодействовать, чтобы мы могли использовать его в методе HandleInteractions()
         {
-            lastInteractDir = moveDir; //Лекция 13. Если персонаж движется, то мы обновляем переменную lastInteractDir, чтобы мы могли использовать ее для взаимодействия с объектами, даже если персонаж стоит на месте
+            selectedCounter.Interact(); //Лекция 15. Вызываем метод Interact() у объекта ClearCounter, с которым персонаж может взаимodействовать, чтобы мы могли использовать его в методе HandleInteractions()
         }
 
-        float interactDistance = 2f;
-        if (Physics.Raycast(transform.position, lastInteractDir, out RaycastHit raycastHit, interactDistance, countersLayerMask)) //RaycastHit - это структура, которая хранит информацию о том, что было поражено лучом, в данном случае мы используем его для того, чтобы узнать, что находится перед персонажем на расстоянии interactDistance
-        {
-            if (raycastHit.transform.TryGetComponent(out ClearCounter clearCounter)) //Проверяем, есть ли у объекта, в который попал луч, компонент ClearCounter, если есть, то мы можем взаимодействовать с ним 
-            {
-                clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним 
-            }
 
-
-        }
     }
 
     private void Update()
@@ -67,13 +56,26 @@ public class Player : MonoBehaviour
         {
             if (raycastHit.transform.TryGetComponent(out ClearCounter clearCounter)) //Проверяем, есть ли у объекта, в который попал луч, компонент ClearCounter, если есть, то мы можем взаимодействовать с ним 
             {
-                //  clearCounter.Interact(); //Вызываем метод Interact() у объекта, в который попал луч, чтобы взаимодействовать с ним
+                if (clearCounter != selectedCounter)//Лекция 15. Если объект, в который попал луч, отличается от объекта, с которым персонаж может взаимодействовать, то мы обновляем переменную selectedCounter, мы делаем это для того, чтобы мы могли взаимодействовать с новым объектом, даже если персонаж стоит на месте. Проверяет, выбрана ли уже эта стойка. Если нет — она становится новой выбранной стойкой. clearCounter — стойка, которую сейчас обнаружил Raycast. selectedCounter - стойка выбранная раньше. Если они разные, значит мы нашли новую стойку и делаем ее выбранной. Если они одинаковые, значит мы уже выбрали эту стойку и ничего не делаем.
+                {
+                    selectedCounter = clearCounter; //Делаем стойку выбранной
+                }
             }
-
-
+            else //Если у объекта, в который попал луч, нет компонента ClearCounter, то мы обнуляем переменную selectedCounter
+            {
+                selectedCounter = null;
+            }
+        }
+        else //Если луч не попал ни в один объект, то мы обнуляем переменную selectedCounter
+        {
+            selectedCounter = null;
         }
 
+        Debug.Log(selectedCounter);
     }
+
+
+
     private void HandleMovement()
     {
         Vector2 inputVector = gameInput.GetMovementVectorNormalized();//Получаем данные, вектор движения из скрипта GameInput 
